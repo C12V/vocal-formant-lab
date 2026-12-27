@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>vocal-formant-lab | Micro-Acustica Vocal e Formantes LPC</title>
+  <link rel="stylesheet" href="css/vocal.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" id="brandMark"></div>
+        <div>
+          <h1>vocal-formant-lab</h1>
+          <p class="subtitle">YIN + Perturbacao Vocal + Formantes LPC + Trapezio F1/F2</p>
+        </div>
+      </div>
+
+      <div class="source-tabs" role="tablist" aria-label="Fonte de audio">
+        <button type="button" class="tab-btn active" data-source="synth">Sintetizador Rosenberg</button>
+        <button type="button" class="tab-btn" data-source="mic">Microfone</button>
+        <label class="tab-btn file-tab">
+          <span>Abrir WAV</span>
+          <input type="file" id="inputWav" accept="audio/wav,.wav" hidden>
+        </label>
+      </div>
+
+      <div class="status-cluster">
+        <span id="captureBadge" class="status-pill ok">Fonte: Rosenberg</span>
+        <button type="button" class="btn-secondary" id="btnToggleAudio">Ouvir som</button>
+      </div>
+    </header>
+
+    <div class="notice-bar">
+      Uso estritamente educacional e de analise acustica experimental. Os indices exibidos nao constituem diagnostico medico ou fonoaudiologico.
+    </div>
+
+    <main class="dashboard">
+      <section class="left-column">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Trapezio Vocalico Interativo (F2 x F1)</h2>
+            <div class="inline-controls">
+              <div class="seg-group" role="group" aria-label="Conjunto de vogais">
+                <button type="button" class="seg-btn active" data-set="ptbr">PT-BR</button>
+                <button type="button" class="seg-btn" data-set="en">EN</button>
+                <button type="button" class="seg-btn" data-set="canto">Canto</button>
+              </div>
+              <button type="button" class="btn-ghost" id="btnScaleToggle">Escala: Hz</button>
+            </div>
+          </div>
+          <div id="trapeziumHost" class="trapezium-host"></div>
+          <div class="match-bar">
+            <div>
+              <span class="muted small">Alvo mais proximo:</span>
+              <strong id="nearestVowel" class="mono accent">/a/</strong>
+              <span id="nearestDistance" class="mono small muted">dist: -</span>
+            </div>
+            <div class="mono small">
+              <span class="c-f1">F1 <b id="lblF1">-</b></span>
+              <span class="c-f2">F2 <b id="lblF2">-</b></span>
+              <span class="c-f3">F3 <b id="lblF3">-</b></span>
+              <span class="muted">LPC p=<b id="lblOrder">12</b></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Espectro e Envelope LPC (Butterworth 4a ordem + Levinson-Durbin)</h2>
+            <span class="mono small muted">pre-enfase 0.97 | Hamming | Durand-Kerner</span>
+          </div>
+          <canvas id="spectrumCanvas" width="600" height="210"></canvas>
+        </div>
+
+        <div class="dual-row">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Forma de Onda</h2>
+              <span id="rmsLabel" class="mono small muted">RMS: -</span>
+            </div>
+            <canvas id="waveCanvas" width="320" height="115"></canvas>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Entonacao (semitons, ref 110 Hz)</h2>
+              <span id="rateLabel" class="mono small muted">Taxa: - sil/s</span>
+            </div>
+            <canvas id="pitchCanvas" width="320" height="115"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <aside class="right-column">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Telemetria Acustica</h2>
+            <span id="gatePill" class="gate-pill">VOZ ATIVA</span>
+          </div>
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <span class="metric-label">F0 (YIN)</span>
+              <span id="mF0" class="metric-value mono cyan">- Hz</span>
+              <span id="mAperiod" class="metric-sub mono">aper: -</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">HNR (Boersma/Hann)</span>
+              <span id="mHnr" class="metric-value mono emerald">- dB</span>
+              <span class="metric-sub mono">normalizado</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Jitter Local / RAP</span>
+              <span id="mJitter" class="metric-value mono amber">- %</span>
+              <span id="mRap" class="metric-sub mono">RAP: - %</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Shimmer Local / APQ3</span>
+              <span id="mShimmer" class="metric-value mono rose">- %</span>
+              <span id="mApq3" class="metric-sub mono">APQ3: - %</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="synthPanel">
+          <h2>Sintetizador Glotal Rosenberg</h2>
+          <p class="panel-desc">Clique nas elipses do trapezio ou ajuste os parametros para testar a resposta do estimador LPC e da perturbacao vocal sem microfone.</p>
+
+          <div class="vowel-chips" id="vowelChips"></div>
+
+          <div class="slider-row">
+            <label for="slF0"><span>Frequencia Fundamental (F0)</span><span id="valF0" class="mono">140 Hz</span></label>
+            <input type="range" id="slF0" min="80" max="360" step="1" value="140">
+          </div>
+          <div class="slider-row">
+            <label for="slJitter"><span>Jitter Injetado</span><span id="valJitter" class="mono">0.4 %</span></label>
+            <input type="range" id="slJitter" min="0" max="6" step="0.1" value="0.4">
+          </div>
+          <div class="slider-row">
+            <label for="slShimmer"><span>Shimmer Injetado</span><span id="valShimmer" class="mono">2.0 %</span></label>
+            <input type="range" id="slShimmer" min="0" max="15" step="0.2" value="2.0">
+          </div>
+          <div class="slider-row">
+            <label for="slBreath"><span>Soprosidade (ruido glotal)</span><span id="valBreath" class="mono">0.04</span></label>
+            <input type="range" id="slBreath" min="0" max="0.45" step="0.01" value="0.04">
+          </div>
+        </section>
+
+        <section class="panel hidden" id="micPanel">
+          <h2>Captura de Microfone</h2>
+          <p class="panel-desc">Usa <code>AudioWorklet</code> same-origin (<code>./js/audio-worklet.js</code>) com fallback automatico para <code>AnalyserNode</code>. Nenhum dado sai do navegador.</p>
+          <div class="row-actions">
+            <button type="button" class="btn-primary" id="btnStartMic">Ativar microfone</button>
+            <button type="button" class="btn-secondary" id="btnStopMic" disabled>Parar</button>
+          </div>
+          <p id="micInfo" class="mono small muted">Aguardando permissao.</p>
+        </section>
+
+        <section class="panel hidden" id="wavPanel">
+          <h2>Analise de Arquivo WAV</h2>
+          <p id="wavInfo" class="mono small muted">Nenhum arquivo WAV carregado.</p>
+          <div class="slider-row">
+            <label for="slWavPos"><span>Posicao da janela</span><span id="valWavPos" class="mono">0.00 s</span></label>
+            <input type="range" id="slWavPos" min="0" max="100" step="1" value="0">
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn-secondary" id="btnWavStep">Analisar proxima janela</button>
+            <button type="button" class="btn-ghost" id="btnWavBack">Voltar ao sintetizador</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Diario Local de Estabilidade</h2>
+            <button type="button" class="btn-ghost tiny" id="btnClearDiary">Limpar</button>
+          </div>
+          <p class="panel-desc">Compare snapshots salvos apenas no <code>localStorage</code>: inicio do dia (verde) vs fim do dia (ambar).</p>
+          <div class="row-actions">
+            <button type="button" class="btn-secondary" id="btnSaveMorning">Salvar Inicio</button>
+            <button type="button" class="btn-secondary" id="btnSaveEvening">Salvar Fim do Dia</button>
+          </div>
+          <div id="diaryChartHost" class="diary-host"></div>
+          <div id="diaryList" class="diary-list mono small"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script defer src="js/vowel-data.js"></script>
+  <script defer src="js/dsp-pitch.js"></script>
+  <script defer src="js/dsp-lpc.js"></script>
+  <script defer src="js/dsp-prosody.js"></script>
+  <script defer src="js/vocal-synth.js"></script>
+  <script defer src="js/charts.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
