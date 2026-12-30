@@ -1,5 +1,7 @@
 # vocal-formant-lab
 
+[![CI](https://github.com/C12V/vocal-formant-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/C12V/vocal-formant-lab/actions/workflows/ci.yml)
+
 Laboratorio web offline para analise micro-acustica de voz, perturbacao vocal e mapeamento de formantes LPC no trapezio vocalico F2 x F1.
 
 Funciona diretamente no navegador sem dependencias externas, sem CDNs e sem envio de audio para servidores. Os dados de diario ficam exclusivamente em `localStorage`.
